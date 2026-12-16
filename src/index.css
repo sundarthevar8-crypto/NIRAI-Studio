@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   NIRAI — design tokens, taken from the monogram
+   ink (ground) · peach (the bars) · taupe (the bars' shadow)
+   Inter Tight for everything, JetBrains Mono for meta, Fraunces for
+   project art direction only.
+------------------------------------------------------------------- */
+@theme {
+  --color-ink: #151413;
+  --color-char: #1e1d1b;
+  --color-ash: #2a2826;
+  --color-peach: #fbe1d3;
+  --color-taupe: #8d7e77;
+  --color-sand: #ede6df;
+  --color-bone: #f7f3ef;
+  --color-mute: #6e6762;
+
+  --font-sans: 'Inter Tight Variable', 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-serif: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes split-a { to { transform: translate(-60%, -60%); } }
+@keyframes split-b { to { transform: translate(60%, 60%); } }
+@keyframes wipe-in { from { clip-path: polygon(0 0, 0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200% 0, 0 200%, 0 200%); } }
+@keyframes wipe-out { from { clip-path: polygon(100% 100%, -100% 100%, 100% -100%, 100% 100%); } to { clip-path: polygon(100% 100%, 100% 100%, 100% 100%, 100% 100%); } }
+@keyframes pulse-line { 0%, 100% { transform: scaleY(0.35); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } }
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-ink font-sans text-peach antialiased;
+    overflow-x: clip;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection { background: var(--color-peach); color: var(--color-ink); }
+  :focus-visible { outline: 1.5px solid var(--color-peach); outline-offset: 4px; }
+  button { cursor: pointer; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full px-4 sm:px-6 lg:px-8; }
+  .meta { @apply font-mono text-[0.72rem] leading-[1.4] tracking-[0.02em]; }
+  .giant { @apply leading-[0.8] font-medium tracking-[-0.055em]; }
+  .field {
+    @apply w-full border-0 border-b border-peach/20 bg-transparent px-0 py-3.5 text-lg text-peach placeholder:text-peach/30 transition-colors outline-none;
+    @apply hover:border-peach/45 focus:border-peach;
+  }
+  .field[aria-invalid='true'] { border-color: #e8907a; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- Line mask reveal (text rises out of its own line box) ---------- */
+.lines .ln { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+.lines .ln > span { display: block; transform: translateY(105%); }
+.lines.on .ln > span { animation: rise 1.1s var(--ease-out) var(--d, 0s) both; }
+
+/* Character reveal — used sparingly (wordmarks only) */
+.chars .ch { display: inline-block; overflow: hidden; vertical-align: top; }
+.chars .ch > span { display: inline-block; transform: translateY(105%); }
+.chars.on .ch > span { animation: rise 1.2s var(--ease-out) var(--d, 0s) both; }
+
+/* Generic reveal */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 1s var(--ease-out), transform 1s var(--ease-out); transition-delay: var(--rd, 0ms); }
+.reveal.on { opacity: 1; transform: none; }
+
+/* Clip reveal for imagery */
+.clip { clip-path: inset(12% 12% 12% 12%); transition: clip-path 1.4s var(--ease-io); }
+.clip > * { transform: scale(1.25); transition: transform 1.8s var(--ease-out); }
+.clip.on { clip-path: inset(0 0 0 0); }
+.clip.on > * { transform: none; }
+
+/* Monogram assembly */
+.mono .bar { transform-box: fill-box; transform: scaleY(0); }
+.mono .bar.up { transform-origin: top; }
+.mono .bar.down { transform-origin: bottom; }
+.mono .diag { transform-box: fill-box; transform-origin: left top; transform: scale(0); }
+.mono .shade { opacity: 0; }
+.mono .outline { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mono.on .bar { animation: grow-y 0.9s var(--ease-out) var(--d, 0s) both; }
+.mono.on .diag { animation: grow-x 1s var(--ease-io) var(--d, 0.35s) both; }
+@keyframes diag-grow { from { transform: scale(0); } to { transform: none; } }
+.mono.on .diag { animation-name: diag-grow; }
+.mono.on .shade { animation: fade 0.8s ease var(--d, 0.9s) both; }
+.mono.on .outline { animation: draw 1.3s var(--ease-io) var(--d, 0s) both; }
+
+/* Looping animations sleep while their section is off-screen */
+[data-paused] *, [data-paused] *::before, [data-paused] *::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lines .ln > span, .chars .ch > span { transform: none; }
+  .reveal { opacity: 1; transform: none; }
+  .clip { clip-path: none; }
+  .clip > * { transform: none; }
+  .mono .bar, .mono .diag { transform: none; }
+  .mono .shade { opacity: 1; }
+  .mono .outline { stroke-dashoffset: 0; }
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
